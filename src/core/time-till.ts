@@ -145,3 +145,24 @@ export function formatExamDateLabel(examDate: string): string {
 	if (!instant) return examDate;
 	return instant.toLocaleDateString(undefined, { weekday: "short", year: "numeric", month: "short", day: "numeric" });
 }
+
+let examIdFallbackSeq = 0;
+
+export type NewExamIdDeps = {
+	now?: () => number;
+	randomUUID?: () => string | undefined;
+};
+
+/** IDs for new exams — prefers randomUUID; fallback stays unique within a millisecond. */
+export function newExamId(deps?: NewExamIdDeps): string {
+	const fromDeps = deps?.randomUUID?.();
+	if (fromDeps) return fromDeps;
+	if (deps?.randomUUID === undefined
+		&& typeof globalThis.crypto !== "undefined"
+		&& typeof globalThis.crypto.randomUUID === "function") {
+		return globalThis.crypto.randomUUID();
+	}
+	const t = (deps?.now ?? Date.now)().toString(36);
+	examIdFallbackSeq += 1;
+	return `exam_${t}_${examIdFallbackSeq.toString(36)}`;
+}

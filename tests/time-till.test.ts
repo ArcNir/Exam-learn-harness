@@ -6,6 +6,7 @@ import {
 	deleteExam,
 	formatCountdownDisplay,
 	formatExamDateLabel,
+	newExamId,
 	localMidnightInstant,
 	parseTimeTillStorage,
 	priorityLabel,
@@ -145,6 +146,21 @@ describe("labels and options", () => {
 	it("formats exam dates for display", () => {
 		assert.match(formatExamDateLabel("2026-03-15"), /2026/);
 		assert.match(formatExamDateLabel("2026-03-15"), /15/);
+	});
+});
+
+describe("newExamId", () => {
+	it("uses randomUUID when available", () => {
+		assert.equal(newExamId({ randomUUID: () => "11111111-1111-4111-8111-111111111111" }), "11111111-1111-4111-8111-111111111111");
+	});
+
+	it("keeps fallback ids unique within the same millisecond", () => {
+		const now = () => 1_700_000_000_000;
+		const a = newExamId({ now, randomUUID: () => undefined });
+		const b = newExamId({ now, randomUUID: () => undefined });
+		assert.notEqual(a, b);
+		assert.match(a, /^exam_/);
+		assert.match(b, /^exam_/);
 	});
 });
 

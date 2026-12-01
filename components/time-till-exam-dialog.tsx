@@ -27,6 +27,7 @@ export function ExamDialogBody({
 	onCancel,
 	onSave,
 	onDelete,
+	saveError,
 }: {
 	mode: "add" | "edit";
 	name: string;
@@ -34,6 +35,7 @@ export function ExamDialogBody({
 	priority: ExamPriority;
 	canSave: boolean;
 	busy: boolean;
+	saveError?: string | null;
 	onNameChange: (value: string) => void;
 	onExamDateChange: (value: string) => void;
 	onPriorityChange: (value: ExamPriority) => void;
@@ -78,6 +80,11 @@ export function ExamDialogBody({
 					/>
 				</div>
 			</div>
+			{saveError && (
+				<p role="alert" data-testid="exam-save-error" className="mt-3 text-xs text-destructive">
+					{saveError}
+				</p>
+			)}
 			<ConnectionFooter
 				testid="exam-dialog-footer"
 				leading={
@@ -124,13 +131,14 @@ export function ExamDialog({
 	mode: "add" | "edit";
 	exam?: ExamEvent;
 	onClose: () => void;
-	onSave: (draft: ExamDraft) => void;
+	onSave: (draft: ExamDraft) => boolean;
 	onDelete?: () => void;
 }) {
 	const [name, setName] = useState(exam?.name ?? "");
 	const [examDate, setExamDate] = useState(exam?.examDate ?? "");
 	const [priority, setPriority] = useState<ExamPriority>(exam?.priority ?? "serious");
 	const [busy, setBusy] = useState(false);
+	const [saveError, setSaveError] = useState<string | null>(null);
 
 	const draftValid = validateExamDraft({ name, examDate, priority });
 	const canSave = draftValid.ok;
@@ -144,8 +152,12 @@ export function ExamDialog({
 	const save = () => {
 		if (!draftValid.ok || busy) return;
 		setBusy(true);
+		setSaveError(null);
 		try {
-			onSave(draftValid.value);
+			if (!onSave(draftValid.value)) {
+				setSaveError("Couldn't save the exam. Try again.");
+				return;
+			}
 			onClose();
 		} finally {
 			setBusy(false);
@@ -184,6 +196,7 @@ export function ExamDialog({
 				onCancel={onClose}
 				onSave={save}
 				onDelete={mode === "edit" ? del : undefined}
+				saveError={saveError}
 			/>
 		</ConnectionDialog>
 	);

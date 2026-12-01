@@ -8,6 +8,7 @@ import {
 	upsertExam,
 	deleteExam,
 	validateExamDraft,
+	newExamId,
 	type ExamDraft,
 	type ExamEvent,
 } from "@/src/core";
@@ -23,10 +24,13 @@ function readStorage(): ExamEvent[] {
 	}
 }
 
-function writeStorage(exams: readonly ExamEvent[]) {
+function writeStorage(exams: readonly ExamEvent[]): boolean {
 	try {
 		window.localStorage.setItem(TIME_TILL_STORAGE_KEY, serializeTimeTillStorage(exams));
-	} catch { /* storage denied */ }
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 export function useTimeTillExams() {
@@ -39,26 +43,28 @@ export function useTimeTillExams() {
 	const addExam = useCallback((draft: ExamDraft) => {
 		const validated = validateExamDraft(draft);
 		if (!validated.ok) return false;
-		const id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `exam-${Date.now()}`;
+		const id = newExamId();
+		let saved = false;
 		setExams((prev) => {
 			const base = prev ?? [];
 			const next = upsertExam(base, validated.value, id);
-			writeStorage(next);
-			return next;
+			saved = writeStorage(next);
+			return saved ? next : base;
 		});
-		return true;
+		return saved;
 	}, []);
 
 	const updateExam = useCallback((id: string, draft: ExamDraft) => {
 		const validated = validateExamDraft(draft);
 		if (!validated.ok) return false;
+		let saved = false;
 		setExams((prev) => {
 			const base = prev ?? [];
 			const next = upsertExam(base, validated.value, id);
-			writeStorage(next);
-			return next;
+			saved = writeStorage(next);
+			return saved ? next : base;
 		});
-		return true;
+		return saved;
 	}, []);
 
 	const removeExam = useCallback((id: string) => {

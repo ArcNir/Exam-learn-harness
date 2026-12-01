@@ -33,6 +33,27 @@ describe("ExamDialogBody", () => {
 		assert.doesNotMatch(html, /data-testid="exam-delete"/);
 	});
 
+	it("shows save error when provided", () => {
+		const html = renderToStaticMarkup(
+			<ExamDialogBody
+				mode="add"
+				name="X"
+				examDate="2026-04-01"
+				priority="practice"
+				canSave={true}
+				busy={false}
+				saveError="Couldn't save the exam. Try again."
+				onNameChange={noop}
+				onExamDateChange={noop}
+				onPriorityChange={noop}
+				onCancel={noop}
+				onSave={noop}
+			/>,
+		);
+		assert.ok(html.includes('data-testid="exam-save-error"'));
+		assert.ok(html.includes("save the exam"));
+	});
+
 	it("renders edit title and delete when editing", () => {
 		const html = renderToStaticMarkup(
 			<ExamDialogBody

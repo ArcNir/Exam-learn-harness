@@ -65,9 +65,7 @@ export function TimeTillScreen() {
 				<ExamDialog
 					mode="add"
 					onClose={() => setDialog(null)}
-					onSave={(draft) => {
-						addExam(draft);
-					}}
+					onSave={(draft) => addExam(draft)}
 				/>
 			)}
 			{dialog?.mode === "edit" && (
@@ -75,9 +73,7 @@ export function TimeTillScreen() {
 					mode="edit"
 					exam={dialog.exam}
 					onClose={() => setDialog(null)}
-					onSave={(draft) => {
-						updateExam(dialog.exam.id, draft);
-					}}
+					onSave={(draft) => updateExam(dialog.exam.id, draft)}
 					onDelete={() => {
 						removeExam(dialog.exam.id);
 					}}
