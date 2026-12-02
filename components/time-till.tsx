@@ -15,6 +15,12 @@ type DialogState = null | { mode: "add" } | { mode: "edit"; exam: ExamEvent };
 
 const TICK_MS = 60_000;
 
+function examCountMeta(exams: readonly ExamEvent[] | null): string {
+	if (exams === null) return "Loading…";
+	if (exams.length === 0) return "No exams yet";
+	return `${exams.length} ${exams.length === 1 ? "exam" : "exams"}`;
+}
+
 export function TimeTillScreen() {
 	const pathname = usePathname();
 	const bodyRef = useRef<HTMLDivElement>(null);
@@ -32,8 +38,8 @@ export function TimeTillScreen() {
 	return (
 		<div className="flex h-dvh min-w-0 flex-col">
 			<TopBar>
-				<h1 className="min-w-0 truncate font-title text-3xl tracking-tight">Time Till</h1>
-				<div className="min-w-4 flex-1" aria-hidden="true" />
+				<h1 className="sr-only">Time Till</h1>
+				<span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{examCountMeta(exams)}</span>
 				<Button
 					type="button"
 					variant="outline"
@@ -51,7 +57,7 @@ export function TimeTillScreen() {
 					data-testid="time-till-screen"
 					className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
 				>
-					<div className="mx-auto w-full max-w-[46rem] px-4 py-6">
+					<div className="mx-auto w-full max-w-5xl px-4 py-6">
 						{exams === null ? (
 							<p className="text-sm text-muted-foreground">Loading…</p>
 						) : (
@@ -76,6 +82,7 @@ export function TimeTillScreen() {
 					onSave={(draft) => updateExam(dialog.exam.id, draft)}
 					onDelete={() => {
 						removeExam(dialog.exam.id);
+						setDialog(null);
 					}}
 				/>
 			)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PencilIcon } from "lucide-react";
 import {
 	countdownState,
 	formatCountdownDisplay,
@@ -22,6 +23,55 @@ function priorityBadgeColor(priority: ExamPriority): string | undefined {
 	}
 }
 
+function ExamCountdownCard({
+	exam,
+	now,
+	onEdit,
+}: {
+	exam: ExamEvent;
+	now: Date;
+	onEdit: (exam: ExamEvent) => void;
+}) {
+	const state = countdownState(now, exam.examDate);
+	const display = formatCountdownDisplay(state);
+	const isPast = state.phase === "past";
+
+	return (
+		<div
+			data-testid={`exam-card-${exam.id}`}
+			className={cn(
+				"group relative flex min-h-[8.5rem] flex-col gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-muted-foreground/50",
+				isPast && "opacity-70",
+			)}
+		>
+			<button
+				type="button"
+				data-testid={`exam-edit-${exam.id}`}
+				aria-label="Edit exam"
+				onClick={() => onEdit(exam)}
+				className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-md border border-border/70 bg-card/80 text-muted-foreground opacity-0 backdrop-blur transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+			>
+				<PencilIcon className="size-3.5" aria-hidden />
+			</button>
+			<span
+				data-testid={`exam-countdown-${exam.id}`}
+				className={cn(
+					"font-mono text-xl tabular-nums",
+					state.phase === "today" && "text-error",
+					state.phase === "past" && "text-muted-foreground",
+				)}
+			>
+				{display}
+			</span>
+			<div className="mt-auto flex min-w-0 flex-col items-start gap-1.5">
+				<span className="line-clamp-2 font-ui text-sm font-medium text-foreground">{exam.name}</span>
+				<span className="text-xs text-muted-foreground">{formatExamDateLabel(exam.examDate)}</span>
+				<StatusBadge text={priorityLabel(exam.priority)} color={priorityBadgeColor(exam.priority)} />
+			</div>
+		</div>
+	);
+}
+
 export function ExamCountdownList({
 	exams,
 	now,
@@ -40,41 +90,12 @@ export function ExamCountdownList({
 	}
 
 	return (
-		<ul data-testid="exam-list" className="flex flex-col gap-3">
-			{exams.map((exam) => {
-				const state = countdownState(now, exam.examDate);
-				const display = formatCountdownDisplay(state);
-				const isPast = state.phase === "past";
-				return (
-					<li key={exam.id}>
-						<button
-							type="button"
-							data-testid={`exam-card-${exam.id}`}
-							onClick={() => onEdit(exam)}
-							className={cn(
-								"flex w-full items-center justify-between gap-4 rounded-lg border bg-card p-4 text-left transition-colors hover:bg-accent/40",
-								isPast && "opacity-70",
-							)}
-						>
-							<div className="min-w-0 flex flex-col items-start gap-1.5">
-								<span className="font-ui text-sm font-medium text-foreground">{exam.name}</span>
-								<span className="text-xs text-muted-foreground">{formatExamDateLabel(exam.examDate)}</span>
-								<StatusBadge text={priorityLabel(exam.priority)} color={priorityBadgeColor(exam.priority)} />
-							</div>
-							<span
-								data-testid={`exam-countdown-${exam.id}`}
-								className={cn(
-									"shrink-0 font-mono text-lg tabular-nums",
-									state.phase === "today" && "text-error",
-									state.phase === "past" && "text-muted-foreground",
-								)}
-							>
-								{display}
-							</span>
-						</button>
-					</li>
-				);
-			})}
+		<ul data-testid="exam-list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+			{exams.map((exam) => (
+				<li key={exam.id} className="min-w-0">
+					<ExamCountdownCard exam={exam} now={now} onEdit={onEdit} />
+				</li>
+			))}
 		</ul>
 	);
 }
