@@ -40,8 +40,8 @@ export function ExamDialogBody({
 	onExamDateChange: (value: string) => void;
 	onPriorityChange: (value: ExamPriority) => void;
 	onCancel: () => void;
-	onSave: () => void;
-	onDelete?: () => void;
+	onSave: () => void | Promise<void>;
+	onDelete?: () => void | Promise<void>;
 }) {
 	const title = mode === "add" ? "Add exam" : "Edit exam";
 	return (
@@ -131,8 +131,8 @@ export function ExamDialog({
 	mode: "add" | "edit";
 	exam?: ExamEvent;
 	onClose: () => void;
-	onSave: (draft: ExamDraft) => boolean;
-	onDelete?: () => void;
+	onSave: (draft: ExamDraft) => boolean | Promise<boolean>;
+	onDelete?: () => boolean | Promise<boolean>;
 }) {
 	const [name, setName] = useState(exam?.name ?? "");
 	const [examDate, setExamDate] = useState(exam?.examDate ?? "");
@@ -149,27 +149,32 @@ export function ExamDialog({
 		return "closed";
 	}, [busy, onClose]);
 
-	const save = () => {
+	const save = async () => {
 		if (!draftValid.ok || busy) return;
 		setBusy(true);
 		setSaveError(null);
 		try {
-			if (!onSave(draftValid.value)) {
+			const ok = await onSave(draftValid.value);
+			if (!ok) {
 				setSaveError("Couldn't save the exam. Try again.");
 				return;
 			}
 			onClose();
+		} catch {
+			setSaveError("Couldn't save the exam. Try again.");
 		} finally {
 			setBusy(false);
 		}
 	};
 
-	const del = () => {
+	const del = async () => {
 		if (busy || !onDelete) return;
 		setBusy(true);
 		try {
-			onDelete();
-			onClose();
+			const ok = await onDelete();
+			if (ok) onClose();
+		} catch {
+			setSaveError("Couldn't delete the exam. Try again.");
 		} finally {
 			setBusy(false);
 		}
@@ -194,8 +199,16 @@ export function ExamDialog({
 				onExamDateChange={setExamDate}
 				onPriorityChange={setPriority}
 				onCancel={onClose}
-				onSave={save}
-				onDelete={mode === "edit" ? del : undefined}
+				onSave={() => {
+					void save();
+				}}
+				onDelete={
+					mode === "edit"
+						? () => {
+								void del();
+							}
+						: undefined
+				}
 				saveError={saveError}
 			/>
 		</ConnectionDialog>

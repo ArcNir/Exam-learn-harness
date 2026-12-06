@@ -29,6 +29,10 @@ export const PATHS = {
 	/** Chat sessions (AI SDK UIMessage transcripts, one JSON file per chat). */
 	chats: path.join(/* turbopackIgnore: true */ DATA_ROOT, "chats"),
 	graph: path.join(/* turbopackIgnore: true */ DATA_ROOT, "graph"),
+	/** Exam countdown events (Time Till), one JSON file per exam. */
+	exams: path.join(/* turbopackIgnore: true */ DATA_ROOT, "exams"),
+	/** Exam preparation plans and run records. */
+	examPlanner: path.join(/* turbopackIgnore: true */ DATA_ROOT, "exam-planner"),
 	/** Debug artifacts (env-gated): data/debug/provider-events/<chatId>.jsonl
 	 * raw provider stream recordings (src/agent/provider-events.ts). */
 	debug: path.join(/* turbopackIgnore: true */ DATA_ROOT, "debug"),

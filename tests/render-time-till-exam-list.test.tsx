@@ -15,14 +15,24 @@ const sample: ExamEvent[] = [
 
 describe("ExamCountdownList", () => {
 	it("shows empty state when there are no exams", () => {
-		const html = renderToStaticMarkup(<ExamCountdownList exams={[]} now={new Date()} onEdit={() => {}} />);
+		const html = renderToStaticMarkup(
+			<ExamCountdownList exams={[]} now={new Date()} onEdit={() => {}} onPlan={() => {}} onTimetable={() => {}} />,
+		);
 		assert.ok(html.includes('data-testid="exam-list-empty"'));
 		assert.ok(html.includes("No exams yet. Add one to start a countdown."));
 	});
 
 	it("uses a responsive grid for exam cards", () => {
 		const { document } = parseHTML(
-			renderToStaticMarkup(<ExamCountdownList exams={sample} now={new Date(2099, 0, 1)} onEdit={() => {}} />),
+			renderToStaticMarkup(
+				<ExamCountdownList
+					exams={sample}
+					now={new Date(2099, 0, 1)}
+					onEdit={() => {}}
+					onPlan={() => {}}
+					onTimetable={() => {}}
+				/>,
+			),
 		);
 		const list = document.querySelector('[data-testid="exam-list"]');
 		assert.ok(list);
@@ -34,7 +44,15 @@ describe("ExamCountdownList", () => {
 
 	it("renders product-style cards with edit pencil, not a whole-card button", () => {
 		const { document } = parseHTML(
-			renderToStaticMarkup(<ExamCountdownList exams={sample} now={new Date(2099, 0, 1)} onEdit={() => {}} />),
+			renderToStaticMarkup(
+				<ExamCountdownList
+					exams={sample}
+					now={new Date(2099, 0, 1)}
+					onEdit={() => {}}
+					onPlan={() => {}}
+					onTimetable={() => {}}
+				/>,
+			),
 		);
 		const card = document.querySelector('[data-testid="exam-card-a"]');
 		assert.ok(card);
@@ -52,7 +70,13 @@ describe("ExamCountdownList", () => {
 
 	it("shows countdown, name, and priority on each card", () => {
 		const html = renderToStaticMarkup(
-			<ExamCountdownList exams={sample} now={new Date(2099, 0, 1)} onEdit={() => {}} />,
+			<ExamCountdownList
+				exams={sample}
+				now={new Date(2099, 0, 1)}
+				onEdit={() => {}}
+				onPlan={() => {}}
+				onTimetable={() => {}}
+			/>,
 		);
 		assert.ok(html.includes('data-testid="exam-countdown-a"'));
 		assert.ok(html.includes("Boards"));
