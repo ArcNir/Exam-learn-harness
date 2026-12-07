@@ -1,80 +1,91 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import {
-	parseTimeTillStorage,
-	serializeTimeTillStorage,
-	sortExams,
-	upsertExam,
-	deleteExam,
-	validateExamDraft,
-	newExamId,
-	type ExamDraft,
-	type ExamEvent,
-} from "@/src/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { sortExams, type ExamDraft, type ExamEvent } from "@/src/core";
+import { TIME_TILL_STORAGE_KEY } from "./time-till-storage-key";
 
-export const TIME_TILL_STORAGE_KEY = "lh.time-till.exams.v1";
+export { TIME_TILL_STORAGE_KEY } from "./time-till-storage-key";
 
-function readStorage(): ExamEvent[] {
-	try {
-		const raw: unknown = JSON.parse(window.localStorage.getItem(TIME_TILL_STORAGE_KEY) ?? "[]");
-		return sortExams(parseTimeTillStorage(raw));
-	} catch {
-		return [];
-	}
+async function fetchExams(): Promise<ExamEvent[]> {
+	const res = await fetch("/api/time-till/exams", { cache: "no-store" });
+	if (!res.ok) return [];
+	const body = (await res.json()) as { exams?: ExamEvent[] };
+	return sortExams(Array.isArray(body.exams) ? body.exams : []);
 }
 
-function writeStorage(exams: readonly ExamEvent[]): boolean {
+async function migrateLocalOnce(): Promise<void> {
+	if (typeof window === "undefined") return;
+	const flag = "lh.time-till.migrated.v1";
+	if (window.localStorage.getItem(flag)) return;
+	let raw: unknown = [];
 	try {
-		window.localStorage.setItem(TIME_TILL_STORAGE_KEY, serializeTimeTillStorage(exams));
-		return true;
+		raw = JSON.parse(window.localStorage.getItem(TIME_TILL_STORAGE_KEY) ?? "[]");
 	} catch {
-		return false;
+		raw = [];
 	}
+	if (!Array.isArray(raw) || raw.length === 0) {
+		window.localStorage.setItem(flag, "1");
+		return;
+	}
+	await fetch("/api/time-till/exams/migrate-local", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ exams: raw }),
+	}).catch(() => {});
+	window.localStorage.setItem(flag, "1");
 }
 
 export function useTimeTillExams() {
 	const [exams, setExams] = useState<ExamEvent[] | null>(null);
+	const migrated = useRef(false);
+
+	const reload = useCallback(async () => {
+		const next = await fetchExams();
+		setExams(next);
+	}, []);
 
 	useEffect(() => {
-		setExams(readStorage());
-	}, []);
+		void (async () => {
+			if (!migrated.current) {
+				migrated.current = true;
+				await migrateLocalOnce();
+			}
+			await reload();
+		})();
+	}, [reload]);
 
-	const addExam = useCallback((draft: ExamDraft) => {
-		const validated = validateExamDraft(draft);
-		if (!validated.ok) return false;
-		const id = newExamId();
-		let saved = false;
-		setExams((prev) => {
-			const base = prev ?? [];
-			const next = upsertExam(base, validated.value, id);
-			saved = writeStorage(next);
-			return saved ? next : base;
+	const addExam = useCallback(async (draft: ExamDraft) => {
+		const res = await fetch("/api/time-till/exams", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(draft),
 		});
-		return saved;
+		if (!res.ok) return false;
+		const body = (await res.json()) as { exam?: ExamEvent };
+		if (!body.exam) return false;
+		setExams((prev) => sortExams([...(prev ?? []), body.exam!]));
+		return true;
 	}, []);
 
-	const updateExam = useCallback((id: string, draft: ExamDraft) => {
-		const validated = validateExamDraft(draft);
-		if (!validated.ok) return false;
-		let saved = false;
-		setExams((prev) => {
-			const base = prev ?? [];
-			const next = upsertExam(base, validated.value, id);
-			saved = writeStorage(next);
-			return saved ? next : base;
+	const updateExam = useCallback(async (id: string, draft: ExamDraft) => {
+		const res = await fetch(`/api/time-till/exams/${encodeURIComponent(id)}`, {
+			method: "PUT",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(draft),
 		});
-		return saved;
+		if (!res.ok) return false;
+		const body = (await res.json()) as { exam?: ExamEvent };
+		if (!body.exam) return false;
+		setExams((prev) => sortExams((prev ?? []).map((e) => (e.id === id ? body.exam! : e))));
+		return true;
 	}, []);
 
-	const removeExam = useCallback((id: string) => {
-		setExams((prev) => {
-			const base = prev ?? [];
-			const next = deleteExam(base, id);
-			writeStorage(next);
-			return next;
-		});
+	const removeExam = useCallback(async (id: string): Promise<boolean> => {
+		const res = await fetch(`/api/time-till/exams/${encodeURIComponent(id)}`, { method: "DELETE" });
+		if (!res.ok) return false;
+		setExams((prev) => (prev ?? []).filter((e) => e.id !== id));
+		return true;
 	}, []);
 
-	return { exams, addExam, updateExam, removeExam };
+	return { exams, addExam, updateExam, removeExam, reload };
 }

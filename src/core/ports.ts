@@ -33,6 +33,7 @@ import type {
 } from "./contracts.ts";
 import type { UserSettings } from "./settings.ts";
 import type { Theme, ThemeFile } from "./themes.ts";
+import type { ExamPlannerRunRecord, ExamPlanRecord, ExamRecord } from "./contracts/exam-planner.ts";
 
 // ─── Plugin sessions — plugin-owned data, separate from core chats ──────────
 
@@ -261,6 +262,38 @@ export interface PromptOverrideStore {
 	/** Remove the override file, if present (switches are untouched — an
 	 *  on-switch with no file composes the source default, inert). */
 	deleteOverride(segmentPath: string): void;
+}
+
+// ─── ExamStore — Time Till exam events (exam-planner wave) ─────────────────
+
+export interface ExamStore {
+	listExams(): ExamRecord[];
+	getExam(id: string): ExamRecord | null;
+	saveExam(record: ExamRecord): void;
+	deleteExam(id: string): boolean;
+}
+
+export type ExamPlanSaveResult = { ok: true; plan: ExamPlanRecord } | { ok: false; reason: "conflict" | "not_found" };
+
+export interface ExamPlannerStore {
+	listPlans(): ExamPlanRecord[];
+	getPlan(id: string): ExamPlanRecord | null;
+	getPlanByEventId(eventId: string): ExamPlanRecord | null;
+	savePlan(record: ExamPlanRecord, expectedRevision?: number): ExamPlanSaveResult;
+	deletePlan(id: string): boolean;
+}
+
+export interface ExamPlannerRunPatch {
+	phase?: ExamPlannerRunRecord["phase"];
+	status?: ExamPlannerRunRecord["status"];
+	steps?: ExamPlannerRunRecord["steps"];
+	error?: string;
+}
+
+export interface ExamPlannerRunStore {
+	createRun(init: Omit<ExamPlannerRunRecord, "id" | "createdAt" | "updatedAt" | "steps">): ExamPlannerRunRecord;
+	getRun(id: string): ExamPlannerRunRecord | null;
+	updateRun(id: string, patch: ExamPlannerRunPatch): ExamPlannerRunRecord | null;
 }
 
 // ─── AuthStore — BYOK provider keys (auth-keys wave, 2026-09-19) ────────────
